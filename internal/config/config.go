@@ -26,6 +26,7 @@ type Config struct {
 
 	// Features
 	EnableOllama bool // VOXSCRIBE_ENABLE_OLLAMA (default: false)
+	EnableTLS    bool // VOXSCRIBE_ENABLE_TLS (default: false — auto-generates self-signed cert)
 }
 
 // Load reads configuration from environment variables with sensible defaults.
@@ -38,6 +39,7 @@ func Load() *Config {
 		AuthToken:    envStr("VOXSCRIBE_AUTH_TOKEN", ""),
 		VaultDir:     envStr("VOXSCRIBE_VAULT_DIR", ""),
 		EnableOllama: envBool("VOXSCRIBE_ENABLE_OLLAMA", false),
+		EnableTLS:    envBool("VOXSCRIBE_ENABLE_TLS", false),
 	}
 }
 
