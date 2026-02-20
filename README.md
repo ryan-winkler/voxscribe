@@ -6,6 +6,20 @@ No cloud. No telemetry. No subscription. Your audio never leaves your network.
 
 ---
 
+## How it works
+
+VoxScribe is a **Go web frontend** that proxies to a [faster-whisper](https://github.com/SYSTRAN/faster-whisper) transcription backend. It does NOT bundle a Whisper model — it's a lightweight gateway (9.5MB binary) that handles the browser UI, API compatibility, and integrations.
+
+```
+You (browser/API) → VoxScribe (Go :8090) → faster-whisper backend (:5000) → transcription
+                              ↓
+                    Obsidian vault autosave
+                    AI assistant forwarding
+                    Clipboard + auto-type
+```
+
+The backend ([whisper-fastapi](https://github.com/heimoshuiyu/whisper-fastapi)) loads the Whisper model into memory and handles the actual speech-to-text inference. This separation keeps VoxScribe lean and lets you swap backends, scale separately, or run on different machines.
+
 ## Features
 
 - 🎙️ **One-click recording** — Browser-based with live waveform visualization
@@ -15,9 +29,54 @@ No cloud. No telemetry. No subscription. Your audio never leaves your network.
 - 💾 **Vault autosave** — Automatic save to Obsidian-compatible daily markdown files
 - 🔌 **OpenAI-compatible API** — Drop-in replacement for `/v1/audio/transcriptions`
 - 🏠 **Home Assistant** — Wyoming protocol for local voice pipelines
-- 🔒 **Secure by default** — Optional auth token, security headers, no exposed secrets
-- ⌨️ **Keyboard shortcuts** — Space to record, works in browser and system-wide
+- 🔒 **Secure by default** — Optional auth token, TLS, security headers
+- ⚙️ **Preferences** — Runtime settings panel (vault path, language, model, VAD, connections)
+- 🤖 **AI forwarding** — Send transcriptions to Ollama, ZeroClaw, Gemini, Claude, or ChatGPT
+- ⌨️ **Keyboard shortcuts** — Space (record), Ctrl+C (copy), Ctrl+S (save), comma (preferences)
 - 🖥️ **Bazzite / Steam Deck native** — Static Go binary, no Python, no Node, no runtime deps
+
+---
+
+## Integrations
+
+### 🔊 faster-whisper (transcription engine)
+
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) is a CTranslate2-optimized reimplementation of OpenAI's Whisper model. It runs locally on your CPU or NVIDIA GPU and provides:
+- 4x faster transcription than the original Whisper
+- Lower memory usage via INT8/FP16 quantization
+- Support for `tiny` through `large-v3` models
+
+VoxScribe communicates with faster-whisper via [whisper-fastapi](https://github.com/heimoshuiyu/whisper-fastapi), which wraps it in an HTTP API and Wyoming protocol server.
+
+**Relationship**: VoxScribe sends audio → whisper-fastapi → faster-whisper → text back to VoxScribe.
+
+### 🏠 Home Assistant (voice pipeline)
+
+Home Assistant can use your local Whisper instance for its [Assist voice pipeline](https://www.home-assistant.io/voice_control/) via the [Wyoming protocol](https://www.home-assistant.io/integrations/wyoming/). This gives you **fully private, local speech-to-text** for voice commands — no cloud, no subscription.
+
+**Setup**: Settings → Integrations → Add → Wyoming Protocol → your-server-ip:10300
+
+### 🦙 Ollama (local LLM post-processing)
+
+[Ollama](https://ollama.com) runs LLMs locally. VoxScribe can send transcriptions to Ollama for:
+- Fixing punctuation and grammar
+- Removing filler words
+- Summarizing long recordings
+- Extracting action items from meetings
+
+Click the **🦙 Ollama** button in the transcription section, and the result appears inline.
+
+### 🤖 ZeroClaw (AI agent)
+
+ZeroClaw is a personal AI agent that can receive transcriptions via its HTTP API. VoxScribe's **🤖 ZeroClaw** button sends the transcription directly to ZeroClaw for processing. If ZeroClaw isn't running, it falls back to copying to clipboard.
+
+### 📝 Obsidian (vault autosave)
+
+When `VOXSCRIBE_VAULT_DIR` is set, every transcription is automatically saved to a daily markdown file with YAML frontmatter and timestamps. These files are compatible with Obsidian and any markdown-based knowledge management tool.
+
+### ✨ Cloud AI assistants
+
+The **Gemini**, **Claude**, and **ChatGPT** buttons copy the transcription with a review prompt to your clipboard and open the respective AI assistant in a new tab. Paste and go.
 
 ---
 
